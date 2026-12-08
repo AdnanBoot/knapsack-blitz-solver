@@ -1,5 +1,6 @@
 import os
 from bisect import bisect_right
+from math import gcd
 
 
 def solve_dp_weight(items, cap):
@@ -100,6 +101,7 @@ def main():
         items = []
         total_w = 0
         total_v = 0
+        g = 0
         end = idx + 2 * n_all
         for i in range(idx, end, 2):
             w = nums[i]
@@ -108,6 +110,7 @@ def main():
                 items.append((w, v))
                 total_w += w
                 total_v += v
+                g = gcd(g, w)
         idx = end
 
         n = len(items)
@@ -118,13 +121,17 @@ def main():
             out.append(str(total_v))
             continue
 
+        # Every subset weight is a multiple of g, so sum(w_i) <= cap iff sum(w_i // g) <= cap // g.
+        scaled_cap = cap // g if g > 1 else cap
+
         # Estimate cost of each feasible exact method and pick the cheapest.
-        cost_w = n * cap if n * cap <= 3_500_000 else inf_cost
+        cost_w = n * scaled_cap if n * scaled_cap <= 3_500_000 else inf_cost
         cost_v = n * total_v if n * total_v <= 3_500_000 else inf_cost
         cost_m = (1 << (n >> 1)) * n if n <= 34 else inf_cost
 
         if cost_w <= cost_v and cost_w <= cost_m:
-            ans = solve_dp_weight(items, cap)
+            dp_items = [(w // g, v) for w, v in items] if g > 1 else items
+            ans = solve_dp_weight(dp_items, scaled_cap)
         elif cost_v <= cost_m:
             ans = solve_dp_value(items, cap, total_v)
         else:
